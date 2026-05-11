@@ -67,7 +67,34 @@ if __name__ == '__main__':
     parameters = Parameters()
     manager = Manager(parameters)
 
-    display_apartments(manager)
-    display_tenants(manager)
-    
-    print(f"\n{'=' * 70}\n")
+    if len(sys.argv) >= 4:
+        try:
+            apartment_key = sys.argv[1]
+            year = int(sys.argv[2])
+            month = int(sys.argv[3])
+        except ValueError:
+            print("Invalid year or month. Usage: python main.py <apartment_key> <year> <month>")
+            raise
+
+        print_section_header(f"Settlement for {apartment_key} - {month}/{year}")
+        apt_settlement = manager.get_settlement(apartment_key, year, month)
+        if apt_settlement is None:
+            print(f"No settlement found for apartment '{apartment_key}' for {month}/{year}.")
+        else:
+            print(f"Apartment: {apartment_key}")
+            print(f"Total costs: {format_currency(apt_settlement.total_due_pln)}")
+
+            tenant_settlements = manager.create_tenants_settlements(apt_settlement)
+            if not tenant_settlements:
+                print("No tenants or no tenant settlements for this apartment/period.")
+            else:
+                print_subsection_header("Tenant charges (equal split)")
+                for ts in tenant_settlements:
+                    print(f"   - {ts.tenant:<25} {format_currency(ts.total_due_pln)}")
+
+        print(f"\n{'=' * 70}\n")
+    else:
+        # Default behavior: show full summary
+        display_apartments(manager)
+        display_tenants(manager)
+        print(f"\n{'=' * 70}\n")
